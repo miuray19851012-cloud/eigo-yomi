@@ -1,0 +1,16 @@
+{
+  "name": "英訳リーダー",
+  "short_name": "英訳リーダー",
+  "description": "日本語の文章をレベル別の英語にして読めるアプリ。単語はタップで調べられる。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#faf7f2",
+  "lang": "ja",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

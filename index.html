@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="英訳リーダー">
+<meta name="theme-color" content="#faf7f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>英訳リーダー</title>
+<style>
+:root{
+  --bg:#faf7f2; --fg:#26221d; --sub:#7a7266; --card:#fff; --line:#e6dfd3;
+  --accent:#2f6f5e; --accent-fg:#fff; --hl:#ffe9a8; --sel:#cfe8dc; --danger:#b3412f;
+  --fs:19px;
+}
+[data-theme=sepia]{--bg:#f3e8d0;--fg:#3b2f1e;--sub:#85745a;--card:#faf1dd;--line:#dccfae;--hl:#f6d98a;--sel:#cfe0b8}
+[data-theme=dark]{--bg:#16181a;--fg:#e4e1da;--sub:#8d9094;--card:#1f2225;--line:#33373b;--accent:#58b79a;--accent-fg:#0d1512;--hl:#5a4a1a;--sel:#274a3d;--danger:#e0735f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6}
+body{padding-bottom:env(safe-area-inset-bottom)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+#bar h1{flex:1;margin:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:0;background:transparent;font-size:20px;min-width:40px;height:40px;border-radius:10px;color:var(--fg)}
+.ib:active{background:var(--line)}
+main{max-width:720px;margin:0 auto;padding:14px 16px 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:17px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;padding:9px;border:1px solid var(--line);background:transparent;border-radius:10px}
+.tabs button.on{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+textarea,input[type=text],input[type=password],select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin-bottom:10px}
+textarea{min-height:190px;resize:vertical}
+label.f{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.primary{width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-fg);font-weight:700;font-size:16px}
+.primary:disabled{opacity:.5}
+.ghost{padding:9px 14px;border:1px solid var(--line);background:transparent;border-radius:10px}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:26px 12px;text-align:center;color:var(--sub);margin-bottom:10px}
+.drop input{display:none}
+.hint{font-size:12.5px;color:var(--sub);margin:-4px 0 10px}
+.book{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.book:first-of-type{border-top:0}
+.book .t{flex:1;min-width:0}
+.book .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.book .t small{color:var(--sub)}
+.book button.open{border:0;background:transparent;text-align:left;flex:1;min-width:0;padding:0}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.chip{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--line);color:var(--sub)}
+.chip.done{background:var(--accent);color:var(--accent-fg)}
+/* reader */
+#tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+#tools select{width:auto;margin:0;padding:8px 10px;max-width:46%}
+#tools .ib{border:1px solid var(--line);height:38px;min-width:38px;font-size:15px}
+.para{position:relative;margin:0 0 1.15em;padding-right:0}
+.en{font-family:Georgia,"Times New Roman",serif;font-size:var(--fs);line-height:1.85}
+.ja{font-size:calc(var(--fs) - 4px);color:var(--sub);margin-top:4px;padding-left:10px;border-left:3px solid var(--line);display:none}
+.para.showja .ja,body.allja .ja{display:block}
+.pending{font-size:calc(var(--fs) - 3px);color:var(--sub);opacity:.7}
+.pbtn{position:absolute;right:-2px;top:-14px;border:0;background:transparent;font-size:11px;color:var(--sub);padding:2px 6px}
+.w{border-radius:4px;cursor:pointer}
+.w:active{background:var(--hl)}
+.sel{background:var(--sel);border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.chh{font-size:13px;color:var(--sub);margin:22px 0 14px;text-align:center}
+.nav{display:flex;gap:10px;margin-top:28px}
+.nav button{flex:1}
+#status{position:fixed;left:0;right:0;bottom:0;z-index:15;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;font-size:13px}
+#status .bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#status .bar i{display:block;height:100%;background:var(--accent);width:0}
+#status button{padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:transparent;white-space:nowrap}
+#status button.p{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+/* sheet */
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.18);padding:14px 18px calc(16px + env(safe-area-inset-bottom));max-height:68vh;overflow:auto;transform:translateY(105%);transition:transform .22s ease}
+#sheet.open{transform:none}
+#sheet .top{display:flex;align-items:center;gap:8px}
+#sheet .word{flex:1;font-family:Georgia,serif;font-size:22px;font-weight:700;word-break:break-word}
+#sheet .meta{color:var(--sub);font-size:13px;margin:2px 0 8px}
+#sheet .mean{font-size:17px;font-weight:600;margin:6px 0}
+#sheet .box{background:var(--bg);border-radius:10px;padding:9px 12px;margin:8px 0;font-size:14.5px}
+#sheet .ex{font-family:Georgia,serif;font-size:14.5px}
+#sheet .ex small{display:block;font-family:inherit;color:var(--sub)}
+#sheet .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#sheet .row button{flex:1;padding:9px 6px;border:1px solid var(--line);background:transparent;border-radius:10px;white-space:nowrap}
+.spin{color:var(--sub);padding:14px 0}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;z-index:90;font-size:14px;max-width:88vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:.95}
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--fg);width:min(92vw,460px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h2{margin:0 0 12px;font-size:17px}
+.wl{border-top:1px solid var(--line);padding:12px 0}
+.wl b{font-family:Georgia,serif;font-size:18px}
+.wl small{display:block;color:var(--sub);font-family:Georgia,serif}
+.wl .x{float:right;border:0;background:transparent;color:var(--danger)}
+.err{color:var(--danger);font-size:13px}
+</style>
+</head>
+<body>
+<header id="bar">
+  <button class="ib" id="back" hidden aria-label="戻る">‹</button>
+  <h1 id="ttl">英訳リーダー</h1>
+  <button class="ib" id="bWords" aria-label="単語帳">📒</button>
+  <button class="ib" id="bSet" aria-label="設定">⚙️</button>
+</header>
+<main id="view"></main>
+<div id="status" hidden></div>
+<div id="sheet" role="dialog" aria-live="polite"></div>
+<div id="toast"></div>
+
+<dialog id="dSet">
+  <h2>設定</h2>
+  <label class="f">使うAI</label>
+  <select id="sProv">
+    <option value="gemini">Google Gemini（無料枠あり・おすすめ）</option>
+    <option value="claude">Claude（有料・高品質）</option>
+  </select>
+  <div id="boxG">
+    <label class="f">Gemini API キー（<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> で無料発行・この端末のブラウザにだけ保存）</label>
+    <input type="password" id="sGKey" placeholder="AIza..." autocomplete="off">
+    <label class="f">翻訳に使うモデル</label>
+    <select id="sGModel">
+      <option value="gemini-3.6-flash">Gemini 3.6 Flash（バランス）</option>
+      <option value="gemini-3.8-flash">Gemini 3.8 Flash（より高品質）</option>
+      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（軽い・上限に余裕）</option>
+    </select>
+    <p class="hint">単語しらべは軽い Flash-Lite を使います。無料枠は、入力した文章が Google のサービス改善に使われる場合があります（大事な文章は有料枠か Claude で）。回数の上限に達したら、時間をおいて「続きを翻訳」を押してください。</p>
+  </div>
+  <div id="boxC" hidden>
+    <label class="f">Anthropic API キー（この端末のブラウザにだけ保存）</label>
+    <input type="password" id="sKey" placeholder="sk-ant-..." autocomplete="off">
+    <label class="f">翻訳に使うモデル</label>
+    <select id="sModel">
+      <option value="claude-sonnet-5-5">Sonnet 5.5（おすすめ・品質と値段のバランス）</option>
+      <option value="claude-haiku-5-5">Haiku 5.5（いちばん安い・速い）</option>
+      <option value="claude-opus-5-5">Opus 5.5（いちばん丁寧）</option>
+    </select>
+    <p class="hint">単語の意味しらべは、つねに安い Haiku 5.5 を使います。</p>
+  </div>
+  <p class="hint">キーはあなたの端末から各社のAPI（Google または Anthropic）にだけ送られます。</p>
+  <button class="primary" id="sOk">保存</button>
+</dialog>
+<dialog id="dWords">
+  <h2>単語帳 <span id="wCount" style="color:var(--sub);font-size:13px"></span></h2>
+  <div id="wList"></div>
+  <div class="row" style="display:flex;gap:8px;margin-top:12px">
+    <button class="ghost" id="wCsv" style="flex:1">CSVで保存</button>
+    <button class="ghost" id="wClose" style="flex:1">閉じる</button>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+'use strict';
+/* ---------- 基本 ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const LEVELS = {
+  kids:   { label: '幼児・小学生向け', desc: 'とてもやさしい単語と短い文だけ',
+    prompt: `Level: VERY EASY, for young children (about ages 4-8). Use only the most common everyday words (roughly the first 300-500 words a child learns). Keep sentences very short (about 5-10 words), mostly simple present and simple past. No idioms, no phrasal verbs, no passive voice, no abstract vocabulary. When the Japanese uses a difficult or abstract idea, express the SAME idea with simple words and a short explanation (e.g. "economy" -> "the way people make, sell and buy things"), splitting one long Japanese sentence into several short English sentences. Every fact, event, name and nuance in the Japanese must still appear.` },
+  junior: { label: '中学英語', desc: '中学校で習う単語・文法の範囲',
+    prompt: `Level: JUNIOR HIGH SCHOOL English as taught in Japan (about 1,200 core words; CEFR A2). Use simple grammar: present/past/future, present perfect, basic passive, "to"-infinitives, gerunds, comparison, simple relative clauses. Avoid rare words and idioms; if a harder concept is needed, explain it with simple words. Keep sentences short to medium length. Every fact, event, name and nuance in the Japanese must still appear.` },
+  high:   { label: '高校英語', desc: '高校〜英検2級くらい（B1）',
+    prompt: `Level: HIGH SCHOOL English (CEFR B1, around Eiken grade 2). Moderately varied vocabulary and grammar (relative clauses, participles, conditionals, perfect tenses, passive). Common idioms and phrasal verbs are fine. Natural but not too literary or technical.` },
+  adult:  { label: '大人向け（標準）', desc: '自然な大人の英語（B2〜C1）',
+    prompt: `Level: NATURAL ADULT English, as an educated native speaker would write it (CEFR B2-C1). Fluent, idiomatic, with a tone and register matching the Japanese original.` },
+  native: { label: '上級・原文の味重視', desc: '文学的で語彙豊富（C1〜C2）',
+    prompt: `Level: ADVANCED / LITERARY English (CEFR C1-C2). Rich vocabulary, idioms and varied sentence structure; preserve the style, rhythm and register of the Japanese original as faithfully as English allows.` }
+};
+const S = Object.assign({ provider: 'gemini', gkey: '', gmodel: 'gemini-3.6-flash', key: '', model: 'claude-sonnet-5-5', level: 'junior', font: 19, theme: 'light', showJa: false }, lsGet('eigo.settings', {}));
+const saveS = () => lsSet('eigo.settings', S);
+const applyTheme = () => {
+  document.documentElement.dataset.theme = S.theme;
+  document.documentElement.style.setProperty('--fs', S.font + 'px');
+  document.body.classList.toggle('allja', !!S.showJa);
+  const m = $('meta[name=theme-color]'); if (m) m.content = { light: '#faf7f2', sepia: '#f3e8d0', dark: '#16181a' }[S.theme];
+};
+
+let toastT;
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+
+/* ---------- IndexedDB ---------- */
+const dbp = new Promise((res, rej) => {
+  const r = indexedDB.open('eigo-yomi', 1);
+  r.onupgradeneeded = () => { r.result.createObjectStore('books', { keyPath: 'id' }); r.result.createObjectStore('words', { keyPath: 'id' }); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+const tx = (st, mode, fn) => dbp.then(db => new Promise((res, rej) => {
+  const t = db.transaction(st, mode); const r = fn(t.objectStore(st));
+  t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error);
+}));
+const dbAll = st => tx(st, 'readonly', s => s.getAll());
+const dbGet = (st, id) => tx(st, 'readonly', s => s.get(id));
+const dbPut = (st, v) => tx(st, 'readwrite', s => s.put(v));
+const dbDel = (st, id) => tx(st, 'readwrite', s => s.delete(id));
+
+/* ---------- Claude API ---------- */
+let jobAbort = null;
+const hasKey = () => S.provider === 'gemini' ? !!S.gkey : !!S.key;
+// role: 'translate'（本文の翻訳）または 'lookup'（単語しらべ）
+function callLLM({ role, system, user, max_tokens = 8000, signal }) {
+  if (S.provider === 'gemini') return gemini({ model: role === 'lookup' ? 'gemini-3.5-flash-lite' : S.gmodel, system, user, max_tokens, signal });
+  return claude({ model: role === 'lookup' ? 'claude-haiku-5-5' : S.model, system, user, max_tokens, signal });
+}
+async function gemini({ model, system, user, max_tokens, signal }) {
+  if (!S.gkey) throw new Error('NOKEY');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  let think = true;   // thinking を軽くする設定（モデルが受け付けなければ外して再送）
+  for (let attempt = 0; ; attempt++) {
+    const generationConfig = { maxOutputTokens: max_tokens };
+    if (think) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST', signal,
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': S.gkey },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig })
+      });
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      if (attempt < 3) { await sleep(1500 * 2 ** attempt); continue; }
+      throw new Error('ネットワークに接続できません');
+    }
+    if (res.ok) {
+      const j = await res.json();
+      if (j.promptFeedback?.blockReason) throw new Error('この文章はAIが処理を断りました（' + j.promptFeedback.blockReason + '）');
+      const c = j.candidates?.[0];
+      const txt = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      if (!txt && c?.finishReason && c.finishReason !== 'STOP') throw new Error('AIが途中で止まりました（' + c.finishReason + '）');
+      return txt;
+    }
+    let msg = ''; try { msg = (await res.json()).error?.message || ''; } catch {}
+    if (res.status === 400 && think && /think/i.test(msg)) { think = false; continue; }
+    if (res.status === 429 && attempt < 3) { await sleep(8000 * (attempt + 1)); continue; }
+    if ([500, 502, 503, 504].includes(res.status) && attempt < 4) { await sleep(2500 * 2 ** attempt); continue; }
+    if (res.status === 429) throw new Error('無料枠の回数上限に達しました。しばらく待って「続きを翻訳」を押してください');
+    if (res.status === 400 && /API key/i.test(msg) || res.status === 403) throw new Error('APIキーが正しくありません（⚙️で設定）');
+    if (res.status === 404) throw new Error('モデルが見つかりません（⚙️でモデルを変更）');
+    throw new Error(`Geminiエラー ${res.status}: ${msg.slice(0, 160)}`);
+  }
+}
+async function claude({ model, system, user, max_tokens = 8000, signal }) {
+  if (!S.key) throw new Error('NOKEY');
+  for (let attempt = 0; ; attempt++) {
+    let res;
+    try {
+      res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal,
+        headers: { 'content-type': 'application/json', 'x-api-key': S.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: JSON.stringify({ model, max_tokens, system, messages: [{ role: 'user', content: user }], output_config: { effort: 'low' } })
+      });
+    } catch (e) {
+      if (e.name === 'AbortError') throw e;
+      if (attempt < 3) { await sleep(1500 * 2 ** attempt); continue; }
+      throw new Error('ネットワークに接続できません');
+    }
+    if (res.ok) {
+      const j = await res.json();
+      if (j.stop_reason === 'refusal') throw new Error('この文章はAIが翻訳を断りました');
+      return j.content.filter(b => b.type === 'text').map(b => b.text).join('');
+    }
+    if ([429, 500, 502, 503, 529].includes(res.status) && attempt < 4) { await sleep(2500 * 2 ** attempt); continue; }
+    let msg = ''; try { msg = (await res.json()).error?.message || ''; } catch {}
+    if (res.status === 401) throw new Error('APIキーが正しくありません（⚙️で設定）');
+    throw new Error(`APIエラー ${res.status}: ${msg.slice(0, 160)}`);
+  }
+}
+
+/* ---------- 文章の取り込み ---------- */
+async function decodeBuf(buf) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { try { return new TextDecoder('shift_jis').decode(buf); } catch { return new TextDecoder().decode(buf); } }
+}
+const TEXT_EXT = /\.(txt|md|markdown|text)$/i;
+async function readFiles(files) {
+  const out = [];
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name)) {
+      if (!window.JSZip) throw new Error('zip読み込み用ライブラリが読めませんでした（ネット接続を確認）');
+      const z = await JSZip.loadAsync(f);
+      const names = Object.keys(z.files).filter(n => !z.files[n].dir && TEXT_EXT.test(n) && !/(^|\/)(\.|__MACOSX)/.test(n));
+      names.sort((a, b) => a.localeCompare(b, 'ja', { numeric: true }));
+      for (const n of names) out.push({ title: n.split('/').pop().replace(TEXT_EXT, ''), text: await decodeBuf(await z.files[n].async('arraybuffer')) });
+    } else if (TEXT_EXT.test(f.name)) {
+      out.push({ title: f.name.replace(TEXT_EXT, ''), text: await decodeBuf(await f.arrayBuffer()) });
+    }
+  }
+  if (!out.length) throw new Error('読める文章（.txt / .md、またはそれらを入れた .zip）が見つかりませんでした');
+  return out;
+}
+function toParas(text) {
+  let t = text.replace(/\r\n?/g, '\n').replace(/^﻿/, '');
+  if (/《[^》]*》/.test(t)) t = t.replace(/｜/g, '').replace(/《[^》]*》/g, '');   // 青空文庫のルビ
+  t = t.replace(/［＃[^］]*］/g, '');
+  const paras = [];
+  for (let line of t.split('\n')) {
+    line = line.trim(); if (!line) continue;
+    while (line.length > 900) {                     // 長すぎる段落は文末で割る
+      let cut = line.lastIndexOf('。', 800); if (cut < 200) cut = 800;
+      paras.push(line.slice(0, cut + 1)); line = line.slice(cut + 1).trim();
+    }
+    if (line) paras.push(line);
+  }
+  return paras;
+}
+
+/* ---------- 翻訳 ---------- */
+function systemPrompt(level) {
+  return `You are an expert Japanese-to-English translator producing reading material for Japanese learners of English.
+
+${LEVELS[level].prompt}
+
+Absolute rules:
+1. Translate EVERYTHING. Never summarize, shorten, skip, reorder, add opinions, or change the meaning, facts, order of events, speakers or tone. Only the wording/grammar level of the English changes.
+2. The input is a list of paragraphs wrapped like <p n="1">...</p>. Output the SAME paragraphs with the SAME n values, one <p n="N">English</p> per input paragraph, in the same order, and output nothing else (no notes, no preface).
+3. Keep dialogue as dialogue (use quotation marks). Keep headings short and heading-like.
+4. Japanese names: Western order in Hepburn romanization (e.g. Taro Yamada), keep them identical throughout. Japanese things with no English equivalent: use the romanized word with a brief natural explanation only if needed to be understood.
+5. A <context> block, if present, shows earlier text with its translation for consistency of names and terms. Do NOT translate or output it.`;
+}
+const esc = s => s.replace(/<\/p>/g, '＜/p＞');
+
+async function translateParas(book, items, level, signal) {
+  // items: [{ci,pi}] 連続した段落
+  const prev = [];
+  const first = items[0], ch = book.chapters[first.ci];
+  for (let k = first.pi - 1; k >= 0 && prev.length < 2; k--) if (ch.paras[k].en?.[level]) prev.unshift(ch.paras[k]);
+  const ctx = prev.length ? `<context>\n${prev.map(p => `JA: ${p.ja}\nEN: ${p.en[level]}`).join('\n')}\n</context>\n\n` : '';
+  const want = new Map(items.map((it, i) => [i + 1, it]));
+  for (let round = 0; round < 2 && want.size; round++) {
+    const body = [...want].map(([n, it]) => `<p n="${n}">${esc(book.chapters[it.ci].paras[it.pi].ja)}</p>`).join('\n');
+    const txt = await callLLM({ role: 'translate', system: systemPrompt(level), user: ctx + body, max_tokens: 12000, signal });
+    for (const m of txt.matchAll(/<p n="(\d+)">([\s\S]*?)<\/p>/g)) {
+      const n = +m[1], it = want.get(n); if (!it || !m[2].trim()) continue;
+      const p = book.chapters[it.ci].paras[it.pi]; (p.en ||= {})[level] = m[2].trim(); want.delete(n);
+    }
+  }
+  return want.size;   // 失敗した段落数
+}
+function pendingItems(book, level, startCi = 0) {
+  const out = [], n = book.chapters.length;
+  for (let k = 0; k < n; k++) { const ci = (startCi + k) % n; book.chapters[ci].paras.forEach((p, pi) => { if (!p.en?.[level]) out.push({ ci, pi }); }); }
+  return out;
+}
+const job = { running: false, bookId: null, level: null, done: 0, total: 0, failed: 0, error: '' };
+async function runJob(book, level, startCi) {
+  if (job.running) return;
+  if (!hasKey()) { openSettings(); return; }
+  const items = pendingItems(book, level, startCi);
+  Object.assign(job, { running: true, bookId: book.id, level, done: 0, total: items.length, failed: 0, error: '' });
+  jobAbort = new AbortController(); renderStatus();
+  try {
+    let i = 0;
+    while (i < items.length) {
+      const chunk = []; let chars = 0;
+      while (i < items.length && chunk.length < 25 && chars < 1500) {
+        const it = items[i], last = chunk[chunk.length - 1];
+        if (last && (last.ci !== it.ci || last.pi + 1 !== it.pi)) break;     // 連続する段落だけまとめる
+        chunk.push(it); chars += book.chapters[it.ci].paras[it.pi].ja.length; i++;
+      }
+      const failed = await translateParas(book, chunk, level, jobAbort.signal);
+      job.failed += failed; job.done += chunk.length;
+      await dbPut('books', book);
+      if (cur.book?.id === book.id) { chunk.forEach(it => refreshPara(it.ci, it.pi)); }
+      renderStatus();
+    }
+  } catch (e) {
+    if (e.name !== 'AbortError') { job.error = e.message === 'NOKEY' ? 'APIキーを設定してください' : e.message; toast(job.error, 5000); }
+  } finally {
+    job.running = false; jobAbort = null; await dbPut('books', book); renderStatus();
+  }
+}
+
+/* ---------- 画面: 共通 ---------- */
+const view = $('#view');
+const cur = { book: null, ci: 0, level: S.level };
+function setHeader(title, back) { $('#ttl').textContent = title; $('#back').hidden = !back; }
+$('#back').onclick = () => showHome();
+$('#bSet').onclick = () => openSettings();
+$('#bWords').onclick = () => openWords();
+
+const syncProv = () => { const g = $('#sProv').value === 'gemini'; $('#boxG').hidden = !g; $('#boxC').hidden = g; };
+$('#sProv').onchange = syncProv;
+function openSettings() {
+  $('#sProv').value = S.provider; $('#sGKey').value = S.gkey; $('#sGModel').value = S.gmodel;
+  $('#sKey').value = S.key; $('#sModel').value = S.model; syncProv(); $('#dSet').showModal();
+}
+$('#sOk').onclick = () => {
+  S.provider = $('#sProv').value; S.gkey = $('#sGKey').value.trim(); S.gmodel = $('#sGModel').value;
+  S.key = $('#sKey').value.trim(); S.model = $('#sModel').value; saveS(); $('#dSet').close(); toast('保存しました');
+};
+
+/* ---------- 画面: ホーム ---------- */
+let pendingFiles = null;
+async function showHome() {
+  cancelSel(); cur.book = null; setHeader('英訳リーダー', false); $('#status').hidden = true;
+  view.innerHTML = '';
+  const card = el('section', 'card');
+  card.innerHTML = `
+    <h2>新しい文章を英語にする</h2>
+    <div class="tabs"><button data-t="paste" class="on">貼り付け</button><button data-t="file">ファイル / zip</button></div>
+    <div id="pPaste"><textarea id="txt" placeholder="日本語の文章をここに貼り付け（長編もOK）"></textarea></div>
+    <div id="pFile" hidden>
+      <label class="drop"><input type="file" id="file" multiple accept=".zip,.txt,.md,.text"><div>📦 タップして選ぶ<br><small>.zip（中の .txt / .md を名前順に章として読みます）または .txt / .md</small></div></label>
+      <div id="fileInfo" class="hint"></div>
+    </div>
+    <input type="text" id="title" placeholder="タイトル（省略可）">
+    <label class="f">英語のレベル</label>
+    <select id="lvl">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${v.label} — ${v.desc}</option>`).join('')}</select>
+    <button class="primary" id="go">英語にする</button>
+    <p class="hint" style="margin:10px 0 0">内容は変えず、言葉のやさしさだけを変えます。英語の単語・熟語はタップで意味を調べられます。</p>`;
+  view.append(card);
+  $('#lvl', card).value = S.level;
+  card.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    card.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    $('#pPaste').hidden = b.dataset.t !== 'paste'; $('#pFile').hidden = b.dataset.t !== 'file';
+  });
+  pendingFiles = null;
+  $('#file', card).onchange = async e => {
+    try {
+      pendingFiles = await readFiles([...e.target.files]);
+      const n = pendingFiles.reduce((s, f) => s + f.text.length, 0);
+      $('#fileInfo').textContent = `${pendingFiles.length} 個の文章 / 約 ${n.toLocaleString()} 文字を読み込みました`;
+      if (!$('#title').value) $('#title').value = pendingFiles.length === 1 ? pendingFiles[0].title : '';
+    } catch (err) { pendingFiles = null; $('#fileInfo').innerHTML = `<span class="err">${err.message}</span>`; }
+  };
+  $('#go', card).onclick = createBook;
+
+  const books = (await dbAll('books')).sort((a, b) => b.updated - a.updated);
+  if (books.length) {
+    const lib = el('section', 'card'); lib.innerHTML = '<h2>ライブラリ</h2>';
+    for (const b of books) {
+      const row = el('div', 'book');
+      const total = b.chapters.reduce((s, c) => s + c.paras.length, 0);
+      const chips = Object.entries(LEVELS).map(([k, v]) => {
+        const n = b.chapters.reduce((s, c) => s + c.paras.filter(p => p.en?.[k]).length, 0);
+        return n ? `<span class="chip ${n === total ? 'done' : ''}">${v.label.replace(/向け|（.*）/g, '')} ${Math.round(n / total * 100)}%</span>` : '';
+      }).join('');
+      row.innerHTML = `<button class="open"><b></b><small>${b.chars.toLocaleString()}文字 · ${b.chapters.length}章</small><div class="chips">${chips}</div></button><button class="ib" aria-label="削除">🗑</button>`;
+      $('b', row).textContent = b.title;
+      $('.open', row).onclick = () => showReader(b.id);
+      $('.ib', row).onclick = async () => { if (confirm(`「${b.title}」を削除しますか？`)) { await dbDel('books', b.id); showHome(); } };
+      lib.append(row);
+    }
+    view.append(lib);
+  }
+}
+async function createBook() {
+  let src;
+  if (!$('#pFile').hidden) src = pendingFiles;
+  else { const t = $('#txt').value; src = t.trim() ? [{ title: '', text: t }] : null; }
+  if (!src || !src.length) { toast('文章を入れてください'); return; }
+  const chapters = src.map((f, i) => ({ title: f.title || `第${i + 1}章`, paras: toParas(f.text).map(ja => ({ ja, en: {} })) })).filter(c => c.paras.length);
+  if (!chapters.length) { toast('文章が空です'); return; }
+  const chars = chapters.reduce((s, c) => s + c.paras.reduce((a, p) => a + p.ja.length, 0), 0);
+  let title = $('#title').value.trim() || (src.length === 1 && src[0].title) || chapters[0].paras[0].ja.slice(0, 18);
+  S.level = $('#lvl').value; saveS();
+  const book = { id: uid(), title, chars, chapters, created: Date.now(), updated: Date.now(), pos: { ci: 0, pi: 0 } };
+  if (chars > 150000 && !confirm(`約${chars.toLocaleString()}文字あります。翻訳には時間とAPI料金がかかります。続けますか？`)) return;
+  await dbPut('books', book);
+  await showReader(book.id, S.level);
+  runJob(cur.book, S.level, 0);   // 画面が持っている同じオブジェクトを更新する
+}
+
+/* ---------- 画面: リーダー ---------- */
+async function showReader(id, level) {
+  const book = await dbGet('books', id); if (!book) return showHome();
+  cur.book = book; cur.level = level || (book.level && LEVELS[book.level] ? book.level : S.level);
+  cur.ci = Math.min(book.pos?.ci || 0, book.chapters.length - 1);
+  setHeader(book.title, true); drawReader(book.pos?.pi || 0);
+}
+function drawReader(scrollPi) {
+  cancelSel();
+  const book = cur.book, ch = book.chapters[cur.ci];
+  view.innerHTML = '';
+  const tools = el('div'); tools.id = 'tools';
+  tools.innerHTML = `
+    <select id="selCh" aria-label="章">${book.chapters.map((c, i) => `<option value="${i}">${i + 1}. ${c.title.replace(/</g, '&lt;')}</option>`).join('')}</select>
+    <select id="selLv" aria-label="レベル">${Object.entries(LEVELS).map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select>
+    <button class="ib" id="fMinus">A−</button><button class="ib" id="fPlus">A+</button>
+    <button class="ib" id="tTheme">◐</button><button class="ib" id="tJa">日</button>`;
+  view.append(tools);
+  $('#selCh').value = cur.ci; $('#selLv').value = cur.level;
+  if (book.chapters.length === 1) $('#selCh').hidden = true;
+  $('#selCh').onchange = e => { cur.ci = +e.target.value; book.pos = { ci: cur.ci, pi: 0 }; drawReader(0); window.scrollTo(0, 0); };
+  $('#selLv').onchange = e => { cur.level = e.target.value; book.level = cur.level; S.level = cur.level; saveS(); dbPut('books', book); drawReader(0); };
+  $('#fMinus').onclick = () => { S.font = Math.max(14, S.font - 1); saveS(); applyTheme(); };
+  $('#fPlus').onclick = () => { S.font = Math.min(30, S.font + 1); saveS(); applyTheme(); };
+  $('#tTheme').onclick = () => { S.theme = { light: 'sepia', sepia: 'dark', dark: 'light' }[S.theme]; saveS(); applyTheme(); };
+  $('#tJa').onclick = () => { S.showJa = !S.showJa; saveS(); applyTheme(); toast(S.showJa ? '日本語の原文を表示' : '日本語の原文を隠す'); };
+  if (book.chapters.length > 1) { const h = el('div', 'chh', ch.title); view.append(h); }
+  const wrap = el('div'); wrap.id = 'text'; view.append(wrap);
+  ch.paras.forEach((_, pi) => { const d = el('div', 'para'); d.id = `p-${cur.ci}-${pi}`; wrap.append(d); fillPara(d, cur.ci, pi); });
+  const nav = el('div', 'nav');
+  if (cur.ci > 0) { const b = el('button', 'ghost', '‹ 前の章'); b.onclick = () => { cur.ci--; book.pos = { ci: cur.ci, pi: 0 }; drawReader(0); window.scrollTo(0, 0); }; nav.append(b); }
+  if (cur.ci < book.chapters.length - 1) { const b = el('button', 'primary', '次の章 ›'); b.onclick = () => { cur.ci++; book.pos = { ci: cur.ci, pi: 0 }; drawReader(0); window.scrollTo(0, 0); }; nav.append(b); }
+  view.append(nav);
+  wrap.onclick = onTextClick;
+  renderStatus();
+  if (scrollPi) requestAnimationFrame(() => $(`#p-${cur.ci}-${scrollPi}`)?.scrollIntoView({ block: 'start' }));
+}
+let scrollT;
+window.addEventListener('scroll', () => {
+  if (!cur.book || !$('#text')) return; clearTimeout(scrollT);
+  scrollT = setTimeout(() => {
+    const ps = $('#text').children; let pi = 0;
+    for (let i = 0; i < ps.length; i++) { if (ps[i].getBoundingClientRect().bottom > 70) { pi = i; break; } }
+    cur.book.pos = { ci: cur.ci, pi }; cur.book.updated = Date.now(); dbPut('books', cur.book);
+  }, 700);
+}, { passive: true });
+
+const TOK = /([A-Za-zÀ-ɏ]+(?:['’][A-Za-z]+)*|\d+(?:[.,]\d+)*)|([^A-Za-zÀ-ɏ\d]+)/g;
+function tokenize(s) { return [...s.matchAll(TOK)].map(m => ({ t: m[0], w: !!m[1] })); }
+function fillPara(d, ci, pi) {
+  const p = cur.book.chapters[ci].paras[pi], en = p.en?.[cur.level];
+  d.innerHTML = '';
+  if (en) {
+    const e = el('div', 'en'); e.dataset.ci = ci; e.dataset.pi = pi;
+    tokenize(en).forEach((tk, i) => { const s = el('span', tk.w ? 'w' : 'g', tk.t); s.dataset.i = i; if (tk.w) s.dataset.w = 1; e.append(s); });
+    d.append(e);
+  } else d.append(el('div', 'pending', p.ja));
+  d.append(el('div', 'ja', p.ja));
+  const b = el('button', 'pbtn', '原文'); b.onclick = ev => { ev.stopPropagation(); d.classList.toggle('showja'); }; d.append(b);
+}
+function refreshPara(ci, pi) { if (ci !== cur.ci) return; const d = $(`#p-${ci}-${pi}`); if (d) fillPara(d, ci, pi); }
+
+function renderStatus() {
+  const s = $('#status'); const book = cur.book;
+  if (!book) { s.hidden = true; return; }
+  const left = pendingItems(book, cur.level).length;
+  const mine = job.running && job.bookId === book.id;
+  if (!mine && !left) { s.hidden = true; return; }
+  s.hidden = false; s.innerHTML = '';
+  if (mine) {
+    const pct = job.total ? Math.round(job.done / job.total * 100) : 0;
+    s.innerHTML = `<span>${LEVELS[job.level].label}に翻訳中 ${pct}%</span><div class="bar"><i style="width:${pct}%"></i></div>`;
+    const b = el('button', '', '停止'); b.onclick = () => jobAbort?.abort(); s.append(b);
+  } else {
+    const total = book.chapters.reduce((a, c) => a + c.paras.length, 0);
+    s.innerHTML = `<span>${LEVELS[cur.level].label}：未翻訳 ${left}/${total} 段落${job.error && job.bookId === book.id ? '（中断）' : ''}</span><div style="flex:1"></div>`;
+    const b = el('button', 'p', left === total ? 'このレベルで翻訳' : '続きを翻訳'); b.onclick = () => runJob(book, cur.level, cur.ci); s.append(b);
+  }
+}
+
+/* ---------- 単語しらべ ---------- */
+const sel = { div: null, toks: null, a: 0, b: 0, ci: 0, pi: 0, info: null };
+const sheet = $('#sheet');
+function cancelSel() { document.querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); sheet.classList.remove('open'); sel.div = null; }
+function onTextClick(e) {
+  const w = e.target.closest('.w'); if (!w) { cancelSel(); return; }
+  const div = w.parentElement, i = +w.dataset.i;
+  sel.div = div; sel.toks = [...div.children]; sel.a = sel.b = i; sel.ci = +div.dataset.ci; sel.pi = +div.dataset.pi;
+  lookup();
+}
+function paintSel() { sel.toks.forEach((s, i) => s.classList.toggle('sel', i >= sel.a && i <= sel.b)); }
+function selText() { return sel.toks.slice(sel.a, sel.b + 1).map(s => s.textContent).join(''); }
+function sentenceOf() {
+  const full = sel.toks.map(s => s.textContent).join('');
+  const off = sel.toks.slice(0, sel.a).reduce((n, s) => n + s.textContent.length, 0);
+  const re = /[^.!?…]+(?:[.!?…]+["'”’)]*|$)\s*/g; let m;
+  while ((m = re.exec(full))) if (off < m.index + m[0].length) return m[0].trim();
+  return full;
+}
+function extend(dir) {
+  const ws = sel.toks.map((s, i) => s.dataset.w ? i : -1).filter(i => i >= 0);
+  if (dir < 0) { const p = ws.filter(i => i < sel.a).pop(); if (p != null) sel.a = p; }
+  else { const n = ws.find(i => i > sel.b); if (n != null) sel.b = n; }
+  lookup();
+}
+const lookCache = new Map();
+async function lookup() {
+  paintSel();
+  const text = selText(), sentence = sentenceOf(), key = text.toLowerCase() + '|' + sentence;
+  sheet.classList.add('open');
+  const draw = (info, loading, err) => {
+    sheet.innerHTML = '';
+    const top = el('div', 'top');
+    top.append(el('div', 'word', text));
+    const sp = el('button', 'ib', '🔊'); sp.onclick = () => speak(text); top.append(sp);
+    const x = el('button', 'ib', '✕'); x.onclick = cancelSel; top.append(x);
+    sheet.append(top);
+    if (loading) sheet.append(el('div', 'spin', '調べています…'));
+    if (err) { const d = el('div', 'err', err); sheet.append(d); }
+    if (info) {
+      const meta = [info.lemma && info.lemma.toLowerCase() !== text.toLowerCase() ? `原形: ${info.lemma}` : '', info.pos, info.ipa].filter(Boolean).join(' ・ ');
+      if (meta) sheet.append(el('div', 'meta', meta));
+      sheet.append(el('div', 'mean', info.meaning || ''));
+      if (info.idiom && info.idiom.text) {
+        const b = el('div', 'box'); b.innerHTML = '<b>熟語・句動詞</b>：'; const s = el('b', '', info.idiom.text); b.append(s, document.createTextNode(' — ' + (info.idiom.meaning || ''))); sheet.append(b);
+      }
+      if (info.other) sheet.append(el('div', 'meta', 'ほかの意味: ' + info.other));
+      if (info.example?.en) { const b = el('div', 'box ex'); b.textContent = info.example.en; b.append(el('small', '', info.example.ja || '')); sheet.append(b); }
+    }
+    const row = el('div', 'row');
+    const l = el('button', '', '◀ 前の語もふくめる'); l.onclick = () => extend(-1);
+    const r = el('button', '', '次の語もふくめる ▶'); r.onclick = () => extend(1);
+    row.append(l, r);
+    if (info) { const st = el('button', '', '★ 単語帳へ'); st.onclick = () => saveWord(text, info, sentence); row.append(st); }
+    sheet.append(row);
+  };
+  if (lookCache.has(key)) { draw(lookCache.get(key)); return; }
+  draw(null, true);
+  const mySel = text + sel.a + sel.b;
+  try {
+    const raw = await callLLM({
+      role: 'lookup', max_tokens: 900,
+      system: `あなたは日本人英語学習者のための英和辞書です。英文の中で選ばれた語句の、その文脈での意味を教えます。JSONだけを出力してください（前後に説明やコードブロックは不要）。形式:
+{"lemma":"原形","pos":"品詞（日本語で）","ipa":"発音記号","meaning":"この文脈での日本語の意味（簡潔に）","other":"ほかの主な意味（なければ空文字）","idiom":null または {"text":"選択語を含む熟語・句動詞・慣用表現そのもの","meaning":"その日本語の意味"},"example":{"en":"やさしい英語の例文","ja":"例文の日本語訳"}}
+選択語が熟語・句動詞・複合語の一部であれば、必ず idiom に全体を入れ、meaning も熟語全体の意味にしてください。選択が複数語なら、その句全体の意味を答えてください。`,
+      user: `文: ${sentence}\n選択: ${text}`
+    });
+    const info = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+    lookCache.set(key, info);
+    if (mySel === text + sel.a + sel.b && sel.div) draw(info);
+  } catch (e) {
+    if (mySel === text + sel.a + sel.b && sel.div) draw(null, false, e.message === 'NOKEY' ? '⚙️でAPIキーを設定してください' : (e instanceof SyntaxError ? '結果を読み取れませんでした。もう一度タップしてください' : e.message));
+  }
+}
+function speak(t) { try { const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {} }
+async function saveWord(text, info, sentence) {
+  await dbPut('words', { id: (info.idiom?.text || text).toLowerCase() + '|' + sentence.slice(0, 40), text: info.idiom?.text || text, meaning: info.idiom?.text ? info.idiom.meaning : info.meaning, sentence, added: Date.now() });
+  toast('単語帳に保存しました');
+}
+
+/* ---------- 単語帳 ---------- */
+async function openWords() {
+  const ws = (await dbAll('words')).sort((a, b) => b.added - a.added);
+  $('#wCount').textContent = `（${ws.length}）`;
+  const list = $('#wList'); list.innerHTML = ws.length ? '' : '<p class="hint">まだありません。単語をタップして「★ 単語帳へ」で保存できます。</p>';
+  for (const w of ws) {
+    const d = el('div', 'wl'); const x = el('button', 'x', '削除');
+    x.onclick = async () => { await dbDel('words', w.id); openWords(); };
+    const b = el('b', '', w.text); const m = el('div', '', w.meaning || ''); const s = el('small', '', w.sentence);
+    d.append(x, b, m, s); list.append(d);
+  }
+  $('#wCsv').onclick = () => {
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = '﻿' + ws.map(w => [w.text, w.meaning, w.sentence].map(q).join(',')).join('\n');
+    const a = el('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '単語帳.csv'; a.click();
+  };
+  if (!$('#dWords').open) $('#dWords').showModal();
+}
+$('#wClose').onclick = () => $('#dWords').close();
+
+/* ---------- 起動 ---------- */
+applyTheme(); showHome();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
