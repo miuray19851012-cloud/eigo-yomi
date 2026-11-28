@@ -441,14 +441,50 @@ async function showHome() {
         const n = b.chapters.reduce((s, c) => s + c.paras.filter(p => p.en?.[k]).length, 0);
         return n ? `<span class="chip ${n === total ? 'done' : ''}">${v.label.replace(/向け|（.*）/g, '')} ${Math.round(n / total * 100)}%</span>` : '';
       }).join('');
-      row.innerHTML = `<button class="open"><b></b><small>${b.chars.toLocaleString()}文字 · ${b.chapters.length}章</small><div class="chips">${chips}</div></button><button class="ib" aria-label="削除">🗑</button>`;
+      row.innerHTML = `<button class="open"><b></b><small>${b.chars.toLocaleString()}文字 · ${b.chapters.length}章</small><div class="chips">${chips}</div></button><button class="ib share" aria-label="別の端末へ送る">📤</button><button class="ib del" aria-label="削除">🗑</button>`;
       $('b', row).textContent = b.title;
       $('.open', row).onclick = () => showReader(b.id);
-      $('.ib', row).onclick = async () => { if (confirm(`「${b.title}」を削除しますか？`)) { await dbDel('books', b.id); showHome(); } };
+      $('.share', row).onclick = () => exportBook(b);
+      $('.del', row).onclick = async () => { if (confirm(`「${b.title}」を削除しますか？`)) { await dbDel('books', b.id); showHome(); } };
       lib.append(row);
     }
     view.append(lib);
   }
+  const imp = el('section', 'card');
+  imp.innerHTML = `<h2>別の端末の本を読み込む</h2>
+    <p class="hint" style="margin-top:0">PC などで 📤 を押して作ったファイル（.json）を選ぶと、本文と英訳がそのまま入ります。</p>
+    <label class="drop" style="padding:16px"><input type="file" id="impFile" accept=".json,application/json" multiple>📥 ファイルを選ぶ</label>`;
+  $('#impFile', imp).onchange = async e => { await importBooks([...e.target.files]); e.target.value = ''; };
+  view.append(imp);
+}
+
+/* ---------- 端末どうしで本を共有（ファイルで書き出し／読み込み） ---------- */
+async function exportBook(b) {
+  const payload = JSON.stringify({ app: 'eigo-yomi', v: 1, book: b });
+  const name = (b.title.replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || 'book') + '.eigo.json';
+  const file = new File([payload], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: b.title }); return; }   // スマホ: 共有シート（AirDrop / LINE / ファイル等）
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = el('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+  toast('ファイルを保存しました。スマホに送って「読み込む」から開いてください', 5000);
+}
+async function importBooks(files) {
+  let n = 0, merged = 0;
+  for (const f of files) {
+    try {
+      const j = JSON.parse(await f.text());
+      const b = j.app === 'eigo-yomi' && j.book;
+      if (!b?.id || !Array.isArray(b.chapters)) throw 0;
+      const old = await dbGet('books', b.id);
+      if (old && old.chapters.length === b.chapters.length) {     // 同じ本が既にある → 英訳だけ足し合わせる
+        b.chapters.forEach((c, ci) => c.paras.forEach((p, pi) => { const o = old.chapters[ci].paras[pi]; if (o && o.ja === p.ja) p.en = Object.assign({}, o.en, p.en); }));
+        merged++;
+      }
+      b.updated = Date.now(); await dbPut('books', b); n++;
+    } catch { toast(`「${f.name}」は英訳リーダーのファイルではありません`, 4000); }
+  }
+  if (n) { toast(merged ? `${n}冊を読み込みました（${merged}冊は英訳を統合）` : `${n}冊を読み込みました`); showHome(); }
 }
 async function createBook() {
   let src;
